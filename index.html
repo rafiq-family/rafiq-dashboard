@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B1120">
+<title>رفيق — لوحة الوالد</title>
+<style>
+:root{--bg:#0B1120;--surface:#121A2B;--surface2:#1A2438;--stroke:#1E2A44;--accent:#2DD4BF;--accent2:#38BDF8;--text:#E6EDF7;--muted:#8A9AB5;--danger:#F87171;--ok:#34D399;--warn:#FBBF24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(130% 70% at 50% -10%,#132441 0%,#0B1120 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh;line-height:1.5}
+.wrap{max-width:780px;margin:0 auto;padding:16px 14px 48px}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 2px 14px}
+.brand svg{width:30px;height:30px}
+.brand b{font-size:17px;letter-spacing:.5px}
+.brand span{color:var(--muted);font-size:12px}
+.card{background:linear-gradient(180deg,#141D30,#111A2A);border:1px solid var(--stroke);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 10px 30px -22px #000}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:14px;margin:0 0 12px;color:var(--muted);font-weight:600;letter-spacing:.2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--surface2);border:1px solid var(--stroke);border-radius:16px;padding:13px}
+.stat .k{color:var(--muted);font-size:11px}
+.stat .v{font-size:19px;font-weight:700;margin-top:4px}
+.stat .v.big{font-size:26px;color:var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.row+.row{border-top:1px solid #17223a}
+.muted{color:var(--muted);font-size:12px}
+.bar{height:8px;background:#1B2740;border-radius:8px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+button{font-family:inherit;font-size:14px;border:0;border-radius:14px;padding:11px 16px;background:var(--accent);color:#07211E;font-weight:700;cursor:pointer}
+button.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--stroke);font-weight:600}
+button.danger{background:#2A1A22;color:var(--danger);border:1px solid #3A2330;font-weight:600}
+button.sm{padding:7px 12px;font-size:12px;border-radius:11px}
+input,select,textarea{font-family:inherit;font-size:14px;background:#0E1626;color:var(--text);border:1px solid var(--stroke);border-radius:12px;padding:11px;width:100%}
+textarea{resize:vertical;min-height:64px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chip{border:1px solid var(--stroke);background:#0E1626;color:var(--muted);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;user-select:none}
+.chip.on{background:rgba(45,212,191,.14);border-color:var(--accent);color:var(--accent);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-inline-end:6px}
+.dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.15)}
+.dot.off{background:#54637F}
+.list{max-height:260px;overflow:auto;margin-top:8px;border-radius:14px}
+.app{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px}
+.app:nth-child(odd){background:#0F1829}
+.app b{font-weight:600;font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:10px;color:var(--muted);border:1px solid var(--stroke);padding:2px 7px;border-radius:999px}
+.sw{width:44px;height:26px;border-radius:999px;background:#22304C;position:relative;flex:0 0 auto;cursor:pointer;transition:.18s}
+.sw i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#7C8AA5;transition:.18s}
+.sw.on{background:rgba(45,212,191,.3)}
+.sw.on i{right:21px;background:var(--accent)}
+.feed{font-size:13px}
+.feed .it{padding:8px 0;border-bottom:1px solid #17223a;display:flex;gap:8px}
+.feed .it:last-child{border:0}
+.feed .t{color:var(--muted);font-size:11px;white-space:nowrap}
+.code{font-size:34px;font-weight:800;letter-spacing:8px;color:var(--accent);text-align:center;padding:14px;border:1px dashed var(--stroke);border-radius:16px;background:#0E1626}
+.center{text-align:center}
+.hide{display:none}
+.warnbox{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:var(--warn);border-radius:14px;padding:10px 12px;font-size:12px;margin-top:10px}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 24 24"><path fill="#2DD4BF" d="M12 2 L20 5 V11 C20 16.2 16.6 20.4 12 22 C7.4 20.4 4 16.2 4 11 V5 Z"/><path fill="#0B1120" d="M10.6 15.4 L7.4 12.2 L8.8 10.8 L10.6 12.6 L15.2 8 L16.6 9.4 Z"/></svg>
+    <div><b>رفيق</b><br><span>لوحة الوالد</span></div>
+  </div>
+  <div id="app"></div>
+</div>
+<script>
+var QP = new URLSearchParams(location.search);
+if (QP.get('t')) localStorage.setItem('rafiq_pt', QP.get('t'));
+var S = { token: QP.get('t') || localStorage.getItem('rafiq_pt') || '', data: null, busy: false, tab: 'all', q: '' };
+var DAYS = ['الاتنين','التلات','الأربع','الخميس','الجمعة','السبت','الحد'];
+var CATS = { game: 'ألعاب', social: 'سوشيال', video: 'فيديو', other: 'أخرى' };
+var CATKEYS = ['game','social','video'];
+
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function ago(ts){
+  if (!ts) return '—';
+  var d = Math.floor((Date.now() - ts) / 1000);
+  if (d < 60) return 'دلوقتي';
+  if (d < 3600) return 'قبل ' + Math.floor(d/60) + ' دقيقة';
+  if (d < 86400) return 'قبل ' + Math.floor(d/3600) + ' ساعة';
+  return 'قبل ' + Math.floor(d/86400) + ' يوم';
+}
+function hm(m){
+  m = Math.round(m || 0);
+  if (m < 60) return m + ' د';
+  var h = Math.floor(m/60), r = m%60;
+  return h + ' س' + (r ? ' ' + r + ' د' : '');
+}
+
+async function api(path, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  if (S.token) opts.headers['Authorization'] = 'Bearer ' + S.token;
+  var r = await fetch(path, opts);
+  var j = {};
+  try { j = await r.json(); } catch(e) {}
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+async function boot(){
+  if (!S.token) return renderWelcome();
+  try { S.data = await api('/api/v1/dashboard'); renderDash(); }
+  catch (e) { localStorage.removeItem('rafiq_pt'); S.token = ''; renderWelcome(); }
+}
+
+function renderWelcome(){
+  el('app').innerHTML = `
+  <div class="card">
+    <h1>ابدأ من هنا</h1>
+    <p class="muted">اللوحة دي بتشوف تليفون ابنك. اعمل حساب والد، وهيطلعلك كود تحطه في تطبيق «رفيق» على تليفونه.</p>
+    <input id="cname" placeholder="اسم الطفل (مثلاً: عمر)" />
+    <div style="height:10px"></div>
+    <button id="mk" style="width:100%">اعمل حساب والد</button>
+  </div>`;
+  el('mk').onclick = async function(){
+    var name = el('cname').value.trim();
+    try {
+      var r = await api('/api/v1/family', { method:'POST', body: JSON.stringify({ childName: name }) });
+      S.token = r.parentToken; localStorage.setItem('rafiq_pt', r.parentToken);
+      el('app').innerHTML = `<div class="card center">
+        <h1>كود الربط</h1>
+        <p class="muted">افتح تطبيق رفيق على تليفون الطفل، وحط الكود ده في خانة «كود الربط».</p>
+        <div class="code">${esc(r.code)}</div>
+        <div style="height:14px"></div>
+        <button id="go" style="width:100%">دخلت الكود، افتح اللوحة</button>
+        <p class="muted" style="margin-top:12px">الرابط ده محفوظ في المتصفح. افتح نفس الصفحة من نفس التليفون ترجع لنفس الحساب.</p>
+      </div>`;
+      el('go').onclick = boot;
+    } catch(e){ alert('حصلت مشكلة: ' + e.message); }
+  };
+}
+
+function dev(){ return S.data && S.data.devices && S.data.devices[0]; }
+
+function renderDash(){
+  var d = dev();
+  if (!d) return renderNoDevice();
+  var pol = S.data.policy;
+  var total = 0; (d.usage||[]).forEach(function(u){ total += u.minutes||0; });
+  var blockedCount = (pol.blockedPackages||[]).length;
+  var loc = d.location;
+
+  var apps = (d.apps||[]).slice().sort(function(a,b){ return (a.label||'').localeCompare(b.label||'','ar'); });
+  var usageMap = {}; (d.usage||[]).forEach(function(u){ usageMap[u.pkg] = u.minutes; });
+
+  el('app').innerHTML = `
+  <div class="card">
+    <div class="hdr">
+      <div>
+        <h1 style="font-size:19px">${esc(d.name || 'تليفون')}</h1>
+        <div class="muted"><span class="dot ${d.online?'on':'off'}"></span>${d.online?'متصل':'آخر ظهور ' + ago(d.lastSeen)} · بطارية ${d.battery>=0?d.battery+'%':'—'}</div>
+      </div>
+      <button class="ghost sm" id="rf">تحديث</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stat"><div class="k">وقت الشاشة النهاردة</div><div class="v big">${hm(total)}</div></div>
+    <div class="stat"><div class="k">تطبيقات مقفولة</div><div class="v">${blockedCount + (pol.blockedCategories||[]).length}</div></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>الموقع</h2>
+    <div class="row" style="padding-top:0">
+      <div>
+        <div style="font-size:14px" dir="ltr">${loc ? (loc.lat.toFixed(4) + ', ' + loc.lon.toFixed(4)) : '—'}</div>
+        <div class="muted">${loc ? ago(loc.ts) : 'افتح تطبيق رفيق على تليفونه ووافق على الموقع'}</div>
+      </div>
+      ${loc ? `<a href="https://maps.google.com/?q=${loc.lat},${loc.lon}" target="_blank" rel="noopener"><button class="ghost sm">الخريطة</button></a>` : ''}
+    </div>
+    <div class="muted" style="margin-top:6px">الأماكن اللي بيروحها</div>
+    <div class="chips" id="places"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input id="plabel" placeholder="اسم المكان (المدرسة، البيت)" />
+      <button class="ghost sm" id="padd" style="white-space:nowrap">أضف مكان</button>
+    </div>
+    <div class="warnbox">لما يوصل المكان، هتلاقي تنبيه في «التنبيهات» تحت.</div>
+  </div>
+
+  <div class="card">
+    <h2>وقت الشاشة — أكتر التطبيقات</h2>
+    <div id="usage"></div>
+  </div>
+
+  <div class="card">
+    <h2>الحجب</h2>
+    <div class="muted">اقفل نوع كامل بضغطة</div>
+    <div class="chips" id="cats"></div>
+    <div class="muted" style="margin-top:14px">أو اقفل تطبيق معيّن</div>
+    <input id="q" placeholder="دوّر على تطبيق..." style="margin-top:8px" />
+    <div class="list" id="applist"></div>
+    <div class="muted" style="margin-top:14px">مواعيد</div>
+    <div id="scheds"></div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <input id="slabel" placeholder="اسم الميعاد" style="flex:1 1 120px" />
+      <input id="sfrom" type="time" value="22:00" style="flex:0 0 108px" />
+      <input id="sto" type="time" value="07:00" style="flex:0 0 108px" />
+    </div>
+    <div class="chips" id="sdays" style="margin-top:8px"></div>
+    <div class="chips" id="stargets" style="margin-top:8px"></div>
+    <button class="ghost sm" id="sadd" style="margin-top:10px">أضف الميعاد</button>
+  </div>
+
+  <div class="card">
+    <h2>المكالمات</h2>
+    <div id="calls"></div>
+  </div>
+
+  <div class="card">
+    <h2>ابعتله رسالة</h2>
+    <textarea id="note" placeholder="مثلاً: اقفل التليفون وتعالى"></textarea>
+    <div style="height:10px"></div>
+    <button id="send" style="width:100%">ابعت دلوقتي</button>
+    <div class="muted" style="margin-top:8px">بتظهر على تليفونه في نفس اللحظة تقريباً.</div>
+  </div>
+
+  <div class="card">
+    <h2>التنبيهات</h2>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <div class="center" style="margin-top:8px">
+    <button class="danger sm" id="reset">تسجيل خروج من اللوحة</button>
+  </div>`;
+
+  el('rf').onclick = boot;
+  el('reset').onclick = function(){ localStorage.removeItem('rafiq_pt'); S.token=''; boot(); };
+
+  // places
+  var pl = el('places');
+  (pol.places||[]).forEach(function(p){
+    var c = document.createElement('span');
+    c.className = 'chip on';
+    c.innerHTML = esc(p.label) + ' ✕';
+    c.onclick = function(){ savePolicy(function(x){ x.places = (x.places||[]).filter(function(y){ return y.id !== p.id; }); }); };
+    pl.appendChild(c);
+  });
+  if (!(pol.places||[]).length) pl.innerHTML = '<span class="muted">مفيش أماكن محفوظة</span>';
+  el('padd').onclick = function(){
+    if (!loc) return alert('مفيش موقع معروف لسه');
+    var label = el('plabel').value.trim() || 'مكان';
+    savePolicy(function(x){
+      x.places = (x.places||[]).concat([{ id: 'p' + Date.now(), label: label, lat: loc.lat, lon: loc.lon, radius: 150 }]);
+    });
+  };
+
+  // usage bars
+  var u = (d.usage||[]).slice(0,8);
+  var max = u.length ? Math.max(1, u[0].minutes) : 1;
+  el('usage').innerHTML = u.length ? u.map(function(x){
+    return `<div style="margin-bottom:11px">
+      <div class="row" style="padding:0"><span style="font-size:13px">${esc(x.label||x.pkg)}</span><span class="muted">${hm(x.minutes)}</span></div>
+      <div class="bar"><i style="width:${Math.max(4, Math.round((x.minutes/max)*100))}%"></i></div></div>`;
+  }).join('') : '<div class="muted">مفيش بيانات لسه — التطبيق بيبعت كل دقيقة</div>';
+
+  // categories
+  var cats = el('cats');
+  CATKEYS.forEach(function(k){
+    var c = document.createElement('span');
+    c.className = 'chip' + ((pol.blockedCategories||[]).indexOf(k) >= 0 ? ' on' : '');
+    c.textContent = CATS[k];
+    c.onclick = function(){
+      savePolicy(function(x){
+        x.blockedCategories = x.blockedCategories || [];
+        var i = x.blockedCategories.indexOf(k);
+        if (i >= 0) x.blockedCategories.splice(i,1); else x.blockedCategories.push(k);
+      });
+    };
+    cats.appendChild(c);
+  });
+
+  // apps
+  function drawApps(){
+    var q = (S.q || '').toLowerCase();
+    var list = apps.filter(function(a){ return !q || (a.label||'').toLowerCase().indexOf(q) >= 0 || (a.pkg||'').indexOf(q) >= 0; }).slice(0,80);
+    el('applist').innerHTML = list.length ? list.map(function(a){
+      var on = (pol.blockedPackages||[]).indexOf(a.pkg) >= 0;
+      return `<div class="app"><span class="tag">${esc(CATS[a.cat]||'—')}</span><b>${esc(a.label||a.pkg)}</b>
+        <span class="muted" style="font-size:11px">${usageMap[a.pkg] ? hm(usageMap[a.pkg]) : ''}</span>
+        <span class="sw ${on?'on':''}" data-pkg="${esc(a.pkg)}"><i></i></span></div>`;
+    }).join('') : '<div class="muted" style="padding:10px">مفيش تطبيقات — التطبيق بيبعت اللستة أول مرة يتصل</div>';
+    Array.prototype.forEach.call(el('applist').querySelectorAll('.sw'), function(sw){
+      sw.onclick = function(){
+        var pkg = sw.getAttribute('data-pkg');
+        savePolicy(function(x){
+          x.blockedPackages = x.blockedPackages || [];
+          var i = x.blockedPackages.indexOf(pkg);
+          if (i >= 0) x.blockedPackages.splice(i,1); else x.blockedPackages.push(pkg);
+        });
+      };
+    });
+  }
+  drawApps();
+  el('q').oninput = function(){ S.q = this.value; drawApps(); };
+
+  // schedules
+  var sc = el('scheds');
+  (pol.schedules||[]).forEach(function(s){
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<div><div style="font-size:13px">${esc(s.label||'ميعاد')}</div>
+      <div class="muted">${esc(s.from)} — ${esc(s.to)} · ${(s.targets||[]).map(function(t){ return t.indexOf('cat:')===0 ? CATS[t.slice(4)] : t==='*'?'كل حاجة':t; }).join('، ')}</div></div>`;
+    var b = document.createElement('button');
+    b.className = 'danger sm'; b.textContent = 'مسح';
+    b.onclick = function(){ savePolicy(function(x){ x.schedules = (x.schedules||[]).filter(function(y){ return y !== s; }); }); };
+    row.appendChild(b);
+    sc.appendChild(row);
+  });
+  if (!(pol.schedules||[]).length) sc.innerHTML = '<div class="muted">مفيش مواعيد</div>';
+
+  var selDays = [0,1,2,3,4,5,6];
+  el('sdays').innerHTML = DAYS.map(function(n,i){ return `<span class="chip on" data-day="${i}">${n}</span>`; }).join('');
+  Array.prototype.forEach.call(el('sdays').children, function(c){
+    c.onclick = function(){
+      var i = +c.getAttribute('data-day');
+      if (selDays.indexOf(i) >= 0) { selDays = selDays.filter(function(x){ return x !== i; }); c.classList.remove('on'); }
+      else { selDays.push(i); c.classList.add('on'); }
+    };
+  });
+  var selTargets = [];
+  el('stargets').innerHTML = '<span class="chip" data-t="*">كل التطبيقات</span>' +
+    CATKEYS.map(function(k){ return `<span class="chip" data-t="cat:${k}">${CATS[k]}</span>`; }).join('');
+  Array.prototype.forEach.call(el('stargets').children, function(c){
+    c.onclick = function(){
+      var t = c.getAttribute('data-t');
+      if (selTargets.indexOf(t) >= 0) { selTargets = selTargets.filter(function(x){ return x !== t; }); c.classList.remove('on'); }
+      else { selTargets.push(t); c.classList.add('on'); }
+    };
+  });
+  el('sadd').onclick = function(){
+    if (!selTargets.length) return alert('اختار إيه اللي يتقفل');
+    var s = { label: el('slabel').value.trim() || 'ميعاد', days: selDays.slice(), from: el('sfrom').value || '22:00', to: el('sto').value || '07:00', targets: selTargets.slice() };
+    savePolicy(function(x){ x.schedules = (x.schedules||[]).concat([s]); });
+  };
+
+  // calls
+  var calls = (d.calls||[]).slice(0,20);
+  el('calls').innerHTML = calls.length ? calls.map(function(c){
+    var arrow = c.type === 'in' ? '↙' : c.type === 'out' ? '↗' : '✕';
+    var col = c.type === 'missed' ? 'var(--danger)' : c.type === 'out' ? 'var(--accent2)' : 'var(--ok)';
+    return `<div class="row"><div><div style="font-size:13px">${esc(c.name || c.number)}</div>
+      <div class="muted">${esc(c.name ? c.number : '')} ${c.duration ? '· ' + Math.round(c.duration/60) + ' دقيقة' : ''}</div></div>
+      <div style="text-align:left"><div style="color:${col}">${arrow}</div><div class="muted">${ago(c.ts)}</div></div></div>`;
+  }).join('') : '<div class="muted">مفيش مكالمات مسجلة (لازم صلاحية سجل المكالمات)</div>';
+
+  // note
+  el('send').onclick = async function(){
+    var t = el('note').value.trim();
+    if (!t) return;
+    await api('/api/v1/command', { method:'POST', body: JSON.stringify({ deviceId: d.id, type:'notify', payload:{ text: t } }) });
+    el('note').value = '';
+    el('send').textContent = 'اتبعتت ✓';
+    setTimeout(function(){ el('send').textContent = 'ابعت دلوقتي'; }, 1800);
+  };
+
+  // feed
+  var feed = S.data.feed || [];
+  el('feed').innerHTML = feed.length ? feed.map(function(f){
+    var ic = f.kind === 'arrival' ? '▲' : f.kind === 'blocked' ? '✕' : f.kind === 'admin_off' ? '!' : f.kind === 'departure' ? '▼' : '•';
+    return `<div class="it"><div style="width:14px;color:var(--muted)">${ic}</div><div style="flex:1">${esc(f.text)}</div><div class="t">${ago(f.ts)}</div></div>`;
+  }).join('') : '<div class="muted">مفيش تنبيهات</div>';
+
+  clearTimeout(S.timer);
+  S.timer = setTimeout(function(){ if (!document.querySelector('textarea:focus') && !document.querySelector('input:focus')) boot(); }, 15000);
+}
+
+function renderNoDevice(){
+  el('app').innerHTML = `<div class="card center">
+    <h1>مفيش تليفون مربوط</h1>
+    <p class="muted">حط الكود ده في تطبيق رفيق على تليفون الطفل:</p>
+    <div class="code">${esc(S.data.code)}</div>
+    <div style="height:14px"></div>
+    <button id="rf" style="width:100%">حدّث</button>
+  </div>`;
+  el('rf').onclick = boot;
+}
+
+async function savePolicy(fn){
+  var p = JSON.parse(JSON.stringify(S.data.policy));
+  fn(p);
+  var r = await api('/api/v1/policy', { method:'POST', body: JSON.stringify(p) });
+  S.data.policy = r.policy;
+  renderDash();
+}
+
+boot();
+</script>
+</body>
+</html>
