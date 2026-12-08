@@ -9,12 +9,39 @@ const DATA = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const PUB = fs.existsSync(path.join(__dirname, 'public')) ? path.join(__dirname, 'public') : __dirname;
 
 let db = { families: {} };
-try { db = JSON.parse(fs.readFileSync(DATA, 'utf8')); } catch (e) { }
 let saveTimer = null;
+
+// Storage: Postgres when DATABASE_URL is set (survives restarts), else a local file.
+let pool = null;
+if (process.env.DATABASE_URL) {
+  const pg = require('pg');
+  const cs = process.env.DATABASE_URL.replace(/[?&]channel_binding=require/g, '');
+  pool = new pg.Pool({ connectionString: cs, ssl: { rejectUnauthorized: false }, max: 3 });
+}
+
+function dbInit() {
+  if (!pool) {
+    try { db = JSON.parse(fs.readFileSync(DATA, 'utf8')); } catch (e) { }
+    return Promise.resolve();
+  }
+  return pool.query('CREATE TABLE IF NOT EXISTS kv (id int primary key, data text not null, updated_at timestamptz default now())')
+    .then(function () { return pool.query('SELECT data FROM kv WHERE id = 1'); })
+    .then(function (r) {
+      if (r.rows.length) { try { db = JSON.parse(r.rows[0].data); } catch (e) { console.error('parse db', e.message); } }
+      console.log('storage: postgres, families=' + Object.keys(db.families || {}).length);
+    });
+}
+
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function () {
-    try { fs.writeFileSync(DATA, JSON.stringify(db)); } catch (e) { console.error('save', e.message); }
+    const payload = JSON.stringify(db);
+    if (pool) {
+      pool.query('INSERT INTO kv (id, data, updated_at) VALUES (1, $1, now()) ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = now()', [payload])
+        .catch(function (e) { console.error('save', e.message); });
+      return;
+    }
+    try { fs.writeFileSync(DATA, payload); } catch (e) { console.error('save', e.message); }
   }, 300);
 }
 
@@ -245,4 +272,9 @@ const server = http.createServer(async function (req, res) {
   }
 });
 
-server.listen(PORT, function () { console.log('rafiq server on ' + PORT); });
+dbInit().then(function () {
+  server.listen(PORT, function () { console.log('rafiq server on ' + PORT + (pool ? ' [postgres]' : ' [file]')); });
+}).catch(function (e) {
+  console.error('db init failed: ' + e.message);
+  server.listen(PORT, function () { console.log('rafiq server on ' + PORT + ' [no persistence]'); });
+});
