@@ -128,7 +128,8 @@ function renderWelcome(){
         <h1>كود الربط</h1>
         <p class="muted">افتح تطبيق رفيق على تليفون الطفل، وحط الكود ده في خانة «كود الربط».</p>
         <div class="code">${esc(r.code)}</div>
-        <div style="height:14px"></div>
+        <p class="muted" style="margin-top:8px">الكود شغال ١٠ دقايق بس وبيتستخدم مرة واحدة. لو خلص، اعمل كود جديد من اللوحة.</p>
+        <div style="height:10px"></div>
         <button id="go" style="width:100%">دخلت الكود، افتح اللوحة</button>
         <p class="muted" style="margin-top:12px">الرابط ده محفوظ في المتصفح. افتح نفس الصفحة من نفس التليفون ترجع لنفس الحساب.</p>
       </div>`;
@@ -137,7 +138,35 @@ function renderWelcome(){
   };
 }
 
-function dev(){ return S.data && S.data.devices && S.data.devices[0]; }
+function dev(){ var a = (S.data && S.data.devices) || []; for (var i=0;i<a.length;i++) if (a[i].approved) return a[i]; return null; }
+function pendingDevices(){ return ((S.data && S.data.devices) || []).filter(function(d){ return !d.approved; }); }
+
+function pendingHtml(){
+  var p = pendingDevices();
+  if (!p.length) return '';
+  return `<div class="card" style="margin-top:12px">
+    <h2>أجهزة مستنية موافقتك</h2>
+    <div class="muted">مفيش أي بيانات بتوصل من التليفون ده قبل ما توافق.</div>
+    ${p.map(function(d){ return `<div class="row"><div><div style="font-size:14px">${esc(d.name || 'تليفون')}</div>
+      <div class="muted">${esc(d.model || '')} ${esc(d.android || '')}</div></div>
+      <div style="display:flex;gap:6px"><button class="ghost sm" data-ap="${esc(d.id)}">موافقة</button><button class="ghost sm" data-rv="${esc(d.id)}">رفض</button></div></div>`; }).join('')}
+  </div>`;
+}
+function wirePending(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ap]'), function(b){ b.onclick = function(){ decide(b.getAttribute('data-ap'), 'approve'); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rv]'), function(b){ b.onclick = function(){ decide(b.getAttribute('data-rv'), 'revoke'); }; });
+}
+async function decide(id, action){
+  try { await api('/api/v1/device/' + action, { method:'POST', body: JSON.stringify({ deviceId: id }) }); boot(); }
+  catch(e){ alert('حصلت مشكلة: ' + e.message); }
+}
+async function makeCode(){
+  try {
+    var r = await api('/api/v1/code', { method:'POST' });
+    S.data.code = r.code; S.data.codeExp = r.codeExp;
+    boot();
+  } catch(e){ alert('حصلت مشكلة: ' + e.message); }
+}
 
 function renderDash(){
   var d = dev();
@@ -157,9 +186,11 @@ function renderDash(){
         <h1 style="font-size:19px">${esc(d.name || 'تليفون')}</h1>
         <div class="muted"><span class="dot ${d.online?'on':'off'}"></span>${d.online?'متصل':'آخر ظهور ' + ago(d.lastSeen)} · بطارية ${d.battery>=0?d.battery+'%':'—'}</div>
       </div>
-      <button class="ghost sm" id="rf">تحديث</button>
+      <div style="display:flex;gap:6px"><button class="ghost sm" id="rf">تحديث</button><button class="ghost sm" id="rv">افصل</button></div>
     </div>
   </div>
+
+  ${pendingHtml()}
 
   <div class="grid">
     <div class="stat"><div class="k">وقت الشاشة النهاردة</div><div class="v big">${hm(total)}</div></div>
@@ -231,6 +262,11 @@ function renderDash(){
   </div>`;
 
   el('rf').onclick = boot;
+  el('rv').onclick = function(){
+    if (!confirm('تفصل التليفون ده؟ مش هيبعت أي بيانات تاني لحد ما تربطه من جديد.')) return;
+    decide(d.id, 'revoke');
+  };
+  wirePending();
   el('reset').onclick = function(){ localStorage.removeItem('rafiq_pt'); S.token=''; boot(); };
 
   // places
@@ -367,19 +403,33 @@ function renderDash(){
     return `<div class="it"><div style="width:14px;color:var(--muted)">${ic}</div><div style="flex:1">${esc(f.text)}</div><div class="t">${ago(f.ts)}</div></div>`;
   }).join('') : '<div class="muted">مفيش تنبيهات</div>';
 
+  var extra = document.createElement('div');
+  extra.className = 'card';
+  extra.innerHTML = `<h2>تليفون تاني</h2><div class="muted">لو عايز تربط تليفون كمان، اعمل كود جديد وحطه في تطبيق رفيق على التليفون الجديد.</div><button id="newcode" class="ghost" style="width:100%;margin-top:10px">كود جديد</button>`;
+  el('app').appendChild(extra);
+  el('newcode').onclick = makeCode;
+
   clearTimeout(S.timer);
   S.timer = setTimeout(function(){ if (!document.querySelector('textarea:focus') && !document.querySelector('input:focus')) boot(); }, 15000);
 }
 
 function renderNoDevice(){
+  var code = S.data && S.data.code;
+  var mins = Math.max(1, Math.round((((S.data && S.data.codeExp) || 0) - Date.now()) / 60000));
   el('app').innerHTML = `<div class="card center">
     <h1>مفيش تليفون مربوط</h1>
-    <p class="muted">حط الكود ده في تطبيق رفيق على تليفون الطفل:</p>
-    <div class="code">${esc(S.data.code)}</div>
+    <p class="muted">حط الكود ده في تطبيق رفيق على تليفون الطفل. بعدها هيظهرلك طلب ربط هنا وتوافق عليه.</p>
+    ${code ? `<div class="code">${esc(code)}</div><div class="muted">الكود شغال ${mins} دقيقة بس، وبيتستخدم مرة واحدة.</div>` : `<div class="muted">مفيش كود شغال دلوقتي.</div>`}
     <div style="height:14px"></div>
-    <button id="rf" style="width:100%">حدّث</button>
-  </div>`;
+    <button id="newcode" style="width:100%">كود جديد</button>
+    <div style="height:8px"></div>
+    <button id="rf" class="ghost" style="width:100%">حدّث</button>
+  </div>` + pendingHtml();
   el('rf').onclick = boot;
+  el('newcode').onclick = makeCode;
+  wirePending();
+  clearTimeout(S.timer);
+  S.timer = setTimeout(function(){ boot(); }, 8000);
 }
 
 async function savePolicy(fn){
