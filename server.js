@@ -93,8 +93,22 @@ function activeCode(fam) {
   return (fam.code && (fam.codeExp || 0) > now()) ? fam.code : null;
 }
 function ipOf(req) {
+  // Render sits in front of us: trust the hop its proxy added (the last entry), not a client-supplied one.
   const h = req.headers['x-forwarded-for'] || '';
-  return (h.split(',')[0] || '').trim() || req.socket.remoteAddress || 'unknown';
+  const parts = h.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : (req.socket.remoteAddress || 'unknown');
+}
+
+// Global ceiling so a distributed guess attack cannot just rotate addresses.
+let globalFails = { count: 0, first: now() };
+const GLOBAL_MAX_FAILS = 100;
+function globalLocked() {
+  if (now() - globalFails.first > PAIR_WINDOW) { globalFails = { count: 0, first: now() }; return false; }
+  return globalFails.count >= GLOBAL_MAX_FAILS;
+}
+function globalFail() {
+  if (now() - globalFails.first > PAIR_WINDOW) globalFails = { count: 0, first: now() };
+  globalFails.count++;
 }
 function pairLockLeft(ip) {
   const e = pairFails.get(ip);
@@ -173,7 +187,7 @@ const server = http.createServer(async function (req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
-    if (p === '/health') return send(res, 200, { ok: true, rev: '2.0-hardened', families: Object.keys(db.families).length });
+    if (p === '/health') return send(res, 200, { ok: true, rev: '2.1-hardened', families: Object.keys(db.families).length });
 
     // ---------- parent: create family ----------
     if (p === '/api/v1/family' && req.method === 'POST') {
@@ -193,9 +207,9 @@ const server = http.createServer(async function (req, res) {
     if (p === '/api/v1/pair' && req.method === 'POST') {
       const ip = ipOf(req);
       const wait = pairLockLeft(ip);
-      if (wait) {
-        res.setHeader('Retry-After', String(wait));
-        return send(res, 429, { error: 'محاولات كتير. جرب تاني بعد ' + Math.ceil(wait / 60) + ' دقيقة', retryAfter: wait });
+      if (wait || globalLocked()) {
+        res.setHeader('Retry-After', String(wait || 60));
+        return send(res, 429, { error: 'محاولات كتير. جرب تاني بعد شوية', retryAfter: wait || 60 });
       }
       const b = await body(req);
       const c = (b.code || '').toString().trim();
@@ -207,7 +221,7 @@ const server = http.createServer(async function (req, res) {
         }
       }
       if (!fam) {
-        pairFail(ip);
+        pairFail(ip); globalFail();
         return send(res, 404, { error: 'كود الربط غلط أو انتهت صلاحيته' });
       }
       if (Object.keys(fam.devices).length >= MAX_DEVICES) {
